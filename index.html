@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CAIRO APPROACH — ATC Performance Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">ATC GLOBAL</div>
+    <div class="logo-sub">CAIRO APPROACH</div>
+
+    <div class="sidebar-filters">
+      <div class="sidebar-filter-title">🔍 Filters</div>
+      <div class="sf-group">
+        <label class="sf-label">📅 Date</label>
+        <input type="date" class="sf-input" id="fDate">
+      </div>
+      <div class="sf-row">
+        <div class="sf-group">
+          <label class="sf-label">🕐 From</label>
+          <input type="time" class="sf-input" id="fTimeFrom" value="00:00">
+        </div>
+        <div class="sf-group">
+          <label class="sf-label">🕐 To</label>
+          <input type="time" class="sf-input" id="fTimeTo" value="23:59">
+        </div>
+      </div>
+      <div class="sf-group">
+        <label class="sf-label">🔄 Shift</label>
+        <select class="sf-select" id="fShift">
+          <option value="">All Shifts</option>
+          <option value="A">Shift A</option>
+          <option value="B">Shift B</option>
+          <option value="C">Shift C</option>
+          <option value="D">Shift D</option>
+          <option value="E">Shift E</option>
+        </select>
+      </div>
+      <div class="sf-group">
+        <label class="sf-label">👤 Controller</label>
+        <select class="sf-select" id="fController">
+          <option value="">All Controllers</option>
+        </select>
+      </div>
+      <button class="apply-btn" onclick="applyFilter()">Apply Filter</button>
+    </div>
+
+    <nav>
+      <ul>
+        <li class="active" data-tab="dashboard">
+          <span class="nav-icon">📊</span> Dashboard
+        </li>
+        <li data-tab="controllers">
+          <span class="nav-icon">👤</span> Controllers
+        </li>
+        <li data-tab="flights">
+          <span class="nav-icon">✈️</span> Flights
+        </li>
+        <li data-tab="holding">
+          <span class="nav-icon">🔄</span> Holding
+        </li>
+        <li data-tab="shifts">
+          <span class="nav-icon">📈</span> Shift Performance
+        </li>
+        <li data-tab="settings">
+          <span class="nav-icon">⚙️</span> Settings
+        </li>
+      </ul>
+    </nav>
+
+    <div class="sidebar-data-badge">
+      <div style="font-size:9px;color:var(--text-dim);margin-bottom:2px">DATA RANGE</div>
+      <span class="range-val" id="dataRangeLabel">No data</span>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+    <header class="top-bar">
+      <h1 id="pageTitle">Dashboard</h1>
+      <div class="user-profile">
+        <div class="user-avatar">ATC</div>
+        CAIRO APP | Controller
+      </div>
+    </header>
+
+    <div class="page-body">
+
+      <!-- UPLOAD -->
+      <div class="upload-section" id="uploadZone">
+        <div id="uploadPrompt">
+          <div style="font-size:28px;margin-bottom:6px">📂</div>
+          <div style="font-size:14px;font-weight:700;margin-bottom:4px">Upload Recorded Data File</div>
+          <div style="font-size:10px;color:var(--text-secondary);margin-bottom:10px">CSV or Excel — Drag & Drop or Click to Select</div>
+          <button class="upload-btn" onclick="document.getElementById('fileInput').click()">📁 Choose File</button>
+          <input type="file" id="fileInput" accept=".csv,.xlsx,.xls">
+          <div class="csv-hint">
+            <strong style="color:var(--color-accent)">Required CSV Columns:</strong>
+            <div class="csv-cols">
+              <span class="csv-col-tag">datetime</span>
+              <span class="csv-col-tag">controller_name</span>
+              <span class="csv-col-tag">work_hours</span>
+              <span class="csv-col-tag">total_flights</span>
+              <span class="csv-col-tag">shift</span>
+              <span class="csv-col-tag">flight_callsign</span>
+              <span class="csv-col-tag">flight_type</span>
+              <span class="csv-col-tag">origin_dest</span>
+              <span class="csv-col-tag">time_at_80nm</span>
+              <span class="csv-col-tag">performance_mm_ss</span>
+              <span class="csv-col-tag">hold_entry_time</span>
+              <span class="csv-col-tag">hold_exit_time</span>
+              <span class="csv-col-tag">delay_min</span>
+            </div>
+          </div>
+        </div>
+        <div class="upload-success" id="uploadSuccess">
+          <span style="font-size:18px">✅</span>
+          <div>
+            <div id="uploadMsg">Upload Complete</div>
+            <div id="encodingMsg" style="font-size:9px;color:var(--text-secondary);margin-top:2px"></div>
+          </div>
+          <button class="reset-btn" onclick="resetData()">Change File</button>
+        </div>
+      </div>
+
+      <!-- DASHBOARD TAB -->
+      <div class="tab-content active" id="tab-dashboard">
+        <div class="content-card top5-container">
+          <div class="content-card-title">🏆 Top 5 Controllers</div>
+          <div id="topControllersList">
+            <div class="no-data">Upload a file to see top performers</div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="card kpi status-accent">
+            <h3>Arrivals</h3>
+            <div class="value" id="kArr">—</div>
+            <div class="trend" id="kArrSub"></div>
+          </div>
+          <div class="card kpi status-success">
+            <h3>Departures</h3>
+            <div class="value" id="kDep">—</div>
+            <div class="trend" id="kDepSub"></div>
+          </div>
+          <div class="card kpi status-purple">
+            <h3>Avg Arrival</h3>
+            <div class="value" id="kAvgArr">—</div>
+          </div>
+          <div class="card kpi status-warning">
+            <h3>Avg Departure</h3>
+            <div class="value" id="kAvgDep">—</div>
+          </div>
+          <div class="card kpi status-danger">
+            <h3>Low Performance</h3>
+            <div class="value" id="kLow">—</div>
+          </div>
+          <div class="card kpi status-accent">
+            <h3>Entered Hold</h3>
+            <div class="value" id="kHold">—</div>
+          </div>
+        </div>
+
+        <div class="sec-grid" id="sectorsGrid">
+          <div class="sec">
+            <div class="sec-name">Total</div>
+            <div class="sec-num" id="sTotal">0</div>
+            <div class="sec-sub">flights</div>
+          </div>
+          <div class="sec">
+            <div class="sec-name">Arrivals</div>
+            <div class="sec-num" id="sArr">0</div>
+            <div class="sec-sub">flights</div>
+          </div>
+          <div class="sec">
+            <div class="sec-name">Departures</div>
+            <div class="sec-num" id="sDep">0</div>
+            <div class="sec-sub">flights</div>
+          </div>
+          <div class="sec">
+            <div class="sec-name">Excellent</div>
+            <div class="sec-num" id="sExc" style="color:var(--color-purple)">0</div>
+            <div class="sec-sub">flights</div>
+          </div>
+          <div class="sec">
+            <div class="sec-name">Good</div>
+            <div class="sec-num" id="sGood" style="color:var(--color-success)">0</div>
+            <div class="sec-sub">flights</div>
+          </div>
+          <div class="sec">
+            <div class="sec-name">Low</div>
+            <div class="sec-num" id="sLow" style="color:var(--color-danger)">0</div>
+            <div class="sec-sub">flights</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTROLLERS TAB -->
+      <div class="tab-content" id="tab-controllers">
+        <div class="content-card">
+          <div class="content-card-title">👤 Air Traffic Controllers</div>
+          <div id="controllersTable"><div class="no-data">Upload a file to see data</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="content-card">
+            <div class="content-card-title">🏆 Performance Rating</div>
+            <div id="perfBars"><div class="no-data">No data</div></div>
+          </div>
+          <div class="content-card">
+            <div class="content-card-title">👤 Controller Profiles</div>
+            <div id="ctrlProfiles"><div class="no-data">No data</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FLIGHTS TAB -->
+      <div class="tab-content" id="tab-flights">
+        <div class="grid-2">
+          <div class="content-card">
+            <div class="content-card-title">🛬 Arriving Flights</div>
+            <div id="flightsArrList"><div class="no-data">No arrivals</div></div>
+          </div>
+          <div class="content-card">
+            <div class="content-card-title" style="color:var(--color-success)">🛫 Departing Flights</div>
+            <div id="flightsDepList"><div class="no-data">No departures</div></div>
+          </div>
+        </div>
+        <div class="content-card">
+          <div class="content-card-title">⚠️ Longest Performance Times</div>
+          <div id="worstPerf"><div class="no-data">No data</div></div>
+        </div>
+      </div>
+
+      <!-- HOLDING TAB -->
+      <div class="tab-content" id="tab-holding">
+        <div class="dashboard-grid">
+          <div class="card kpi status-accent">
+            <h3>Total Holding</h3>
+            <div class="value" id="hTotal">—</div>
+            <div class="trend">flights entered hold</div>
+          </div>
+          <div class="card kpi status-warning">
+            <h3>Avg Duration</h3>
+            <div class="value" id="hAvg">—</div>
+            <div class="trend">minutes average</div>
+          </div>
+          <div class="card kpi status-danger">
+            <h3>Longest Hold</h3>
+            <div class="value" id="hMax">—</div>
+            <div class="trend">minutes</div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="content-card">
+            <div class="content-card-title">🔄 Holding Records</div>
+            <div id="holdList"><div class="no-data">No holding data</div></div>
+          </div>
+          <div class="content-card">
+            <div class="content-card-title">📊 Holding Distribution</div>
+            <div class="chart-wrap"><canvas id="holdChart"></canvas></div>
+            <div id="holdCtrlSummary"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SHIFT PERFORMANCE TAB -->
+      <div class="tab-content" id="tab-shifts">
+        <div class="shift-grid">
+          <div class="shift-card">
+            <div class="shift-card-title" style="color:var(--color-accent)">Shift A</div>
+            <div class="shift-card-value" id="shA">—</div>
+            <div class="shift-card-sub">avg minutes</div>
+          </div>
+          <div class="shift-card">
+            <div class="shift-card-title" style="color:var(--color-success)">Shift B</div>
+            <div class="shift-card-value" id="shB">—</div>
+            <div class="shift-card-sub">avg minutes</div>
+          </div>
+          <div class="shift-card">
+            <div class="shift-card-title" style="color:var(--color-warning)">Shift C</div>
+            <div class="shift-card-value" id="shC">—</div>
+            <div class="shift-card-sub">avg minutes</div>
+          </div>
+          <div class="shift-card">
+            <div class="shift-card-title" style="color:var(--color-danger)">Shift D</div>
+            <div class="shift-card-value" id="shD">—</div>
+            <div class="shift-card-sub">avg minutes</div>
+          </div>
+          <div class="shift-card">
+            <div class="shift-card-title" style="color:var(--color-purple)">Shift E</div>
+            <div class="shift-card-value" id="shE">—</div>
+            <div class="shift-card-sub">avg minutes</div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="content-card">
+            <div class="content-card-title">📊 Shifts Comparison</div>
+            <div class="chart-wrap"><canvas id="shiftChart"></canvas></div>
+          </div>
+          <div class="content-card">
+            <div class="content-card-title">📈 Performance Over Time</div>
+            <div class="chart-wrap"><canvas id="shiftTimeChart"></canvas></div>
+          </div>
+        </div>
+        <div class="content-card">
+          <div class="content-card-title">📋 Shift Details</div>
+          <div id="shiftDetails"><div class="no-data">No data</div></div>
+        </div>
+      </div>
+
+      <!-- SETTINGS TAB -->
+      <div class="tab-content" id="tab-settings">
+        <div class="content-card">
+          <div class="content-card-title">⚙️ Performance Thresholds</div>
+          <div class="filter-grid" style="grid-template-columns: repeat(4, 1fr);">
+            <div class="f-group">
+              <label class="f-label" style="color:var(--color-purple)">🌟 Excellent Arrival</label>
+              <input type="text" class="f-input" id="thrExcArr" value="18:00">
+            </div>
+            <div class="f-group">
+              <label class="f-label" style="color:var(--color-success)">✅ Good Arrival</label>
+              <input type="text" class="f-input" id="thrGoodArr" value="22:00">
+            </div>
+            <div class="f-group">
+              <label class="f-label" style="color:var(--color-purple)">🌟 Excellent Departure</label>
+              <input type="text" class="f-input" id="thrExcDep" value="15:00">
+            </div>
+            <div class="f-group">
+              <label class="f-label" style="color:var(--color-success)">✅ Good Departure</label>
+              <input type="text" class="f-input" id="thrGoodDep" value="19:00">
+            </div>
+          </div>
+          <div style="margin-top:12px;font-size:10px;color:var(--text-dim)">⚠️ Anything exceeding "good" threshold is considered low performance</div>
+          <button class="apply-btn" onclick="renderAll()" style="margin-top:12px">Update Thresholds</button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
