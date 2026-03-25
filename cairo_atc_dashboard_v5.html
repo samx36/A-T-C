@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CAIRO APPROACH — ATC Performance Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-primary:    #0a1020;
+  --bg-secondary:  #0f1a30;
+  --bg-card:       #111d35;
+  --bg-card-hover: #152240;
+  --text-primary:  #ddeeff;
+  --text-secondary:#6a85b0;
+  --text-dim:      #3a4f70;
+  --color-accent:  #00bcd4;
+  --color-success: #00e676;
+  --color-warning: #ffab40;
+  --color-danger:  #ff5252;
+  --color-purple:  #c56aff;
+  --border:        #162a50;
+  --border-hi:     #1e3a6e;
+  --sidebar-width: 220px;
+  --border-radius: 8px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'Cairo', sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  height: 100vh;
+  overflow: hidden;
+  direction: ltr;
+}
+
+.app-container { display: flex; height: 100vh; }
+
+.sidebar {
+  width: var(--sidebar-width);
+  background-color: var(--bg-secondary);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.logo {
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: var(--color-accent);
+  letter-spacing: 3px;
+  margin-bottom: 6px;
+  text-align: center;
+}
+
+.logo-sub {
+  font-size: 9px;
+  color: var(--text-dim);
+  text-align: center;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-filters {
+  background: rgba(0,188,212,.04);
+  border: 1px solid rgba(0,188,212,.15);
+  border-radius: var(--border-radius);
+  padding: 12px;
+  margin-bottom: 16px;
+}
+
+.sidebar-filter-title {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--color-accent);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.sf-group { margin-bottom: 8px; }
+.sf-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sf-label { font-size: 9px; color: var(--text-secondary); font-weight: 600; display: block; margin-bottom: 3px; }
+.sf-input, .sf-select {
+  background: #0a1525;
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  padding: 6px 8px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-family: 'Cairo', sans-serif;
+  outline: none;
+  width: 100%;
+}
+.sf-input:focus, .sf-select:focus { border-color: var(--color-accent); }
+.sf-select option { background: #0f1a30; }
+
+.sidebar-filters .apply-btn { width: 100%; margin-top: 8px; padding: 10px; }
+
+.sidebar nav ul { list-style: none; }
+
+.sidebar nav li {
+  padding: 10px 12px;
+  margin-bottom: 4px;
+  cursor: pointer;
+  border-radius: var(--border-radius);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sidebar nav li:hover {
+  background-color: rgba(0,188,212,.08);
+  color: var(--color-accent);
+}
+
+.sidebar nav li.active {
+  background-color: rgba(0,188,212,.12);
+  color: var(--color-accent);
+  border-left: 3px solid var(--color-accent);
+}
+
+.sidebar nav li .nav-icon { font-size: 14px; flex-shrink: 0; }
+
+.sidebar-data-badge {
+  margin-top: auto;
+  padding: 10px;
+  background: rgba(0,188,212,.06);
+  border: 1px solid rgba(0,188,212,.2);
+  border-radius: var(--border-radius);
+  font-size: 10px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.sidebar-data-badge .range-val {
+  color: var(--color-accent);
+  font-weight: 700;
+  font-size: 11px;
+  display: block;
+  margin-top: 3px;
+}
+
+.main-content {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--border);
+  background-color: var(--bg-secondary);
+  flex-shrink: 0;
+}
+
+.top-bar h1 { font-size: 15px; font-weight: 800; color: var(--text-primary); }
+.user-profile { font-size: 11px; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+.user-avatar {
+  width: 28px; height: 28px;
+  background: linear-gradient(135deg, var(--color-accent), #0077ff);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; color: #fff;
+}
+
+.page-body {
+  flex-grow: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px 24px;
+  min-height: 0;
+}
+
+.upload-section {
+  background: var(--bg-card);
+  border: 2px dashed var(--border-hi);
+  border-radius: var(--border-radius);
+  padding: 24px;
+  margin-bottom: 16px;
+  text-align: center;
+  transition: all .3s;
+}
+
+.upload-section:hover { border-color: var(--color-accent); }
+.upload-section.has-data { border-color: var(--color-success); padding: 12px; }
+
+.upload-btn {
+  display: inline-block;
+  margin-top: 10px;
+  background: linear-gradient(135deg, #0d2040, #112850);
+  border: 1px solid var(--border-hi);
+  color: var(--color-accent);
+  padding: 8px 20px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: 'Cairo', sans-serif;
+}
+
+.upload-btn:hover { border-color: var(--color-accent); }
+#fileInput { display: none; }
+
+.upload-success { display: none; align-items: center; justify-content: center; gap: 10px; font-size: 12px; font-weight: 700; color: var(--color-success); }
+.upload-success.show { display: flex; }
+
+.csv-hint {
+  margin-top: 12px;
+  background: rgba(0,188,212,.04);
+  border: 1px solid rgba(0,188,212,.15);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 10px;
+  color: var(--text-secondary);
+  text-align: left;
+}
+
+.csv-cols { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.csv-col-tag {
+  background: rgba(0,188,212,.1);
+  border: 1px solid rgba(0,188,212,.2);
+  color: var(--color-accent);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.tab-content { display: none; visibility: hidden; }
+.tab-content.active { display: block; visibility: visible; min-height: 100%; }
+
+.dashboard-grid { display: flex; gap: 12px; margin-bottom: 16px; }
+
+.card {
+  background-color: var(--bg-card);
+  padding: 16px;
+  border-radius: var(--border-radius);
+  border-top: 4px solid var(--color-accent);
+  flex: 1;
+  text-align: center;
+}
+
+.card h3 { font-size: 10px; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; margin-bottom: 8px; }
+.card .value { font-size: 1.8rem; font-weight: 900; line-height: 1; }
+.card .trend { font-size: 9px; color: var(--text-secondary); margin-top: 4px; }
+
+.card.status-success { border-top-color: var(--color-success); }
+.card.status-success .value { color: var(--color-success); }
+.card.status-warning { border-top-color: var(--color-warning); }
+.card.status-warning .value { color: var(--color-warning); }
+.card.status-danger { border-top-color: var(--color-danger); }
+.card.status-danger .value { color: var(--color-danger); }
+.card.status-purple { border-top-color: var(--color-purple); }
+.card.status-purple .value { color: var(--color-purple); }
+.card.status-accent .value { color: var(--color-accent); }
+
+.content-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.content-card-title {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--color-accent);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+
+.top5-container { min-height: 200px; margin-bottom: 16px; }
+.top5-grid { display: flex; gap: 12px; flex-wrap: wrap; }
+.top5-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--color-accent);
+  border-radius: var(--border-radius);
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  min-width: 280px;
+}
+
+.top5-rank { font-size: 24px; flex-shrink: 0; }
+.top5-info { flex: 1; }
+.top5-name { font-size: 13px; font-weight: 700; color: var(--text-primary); }
+.top5-shift { font-size: 10px; color: var(--color-accent); font-weight: 600; margin-top: 2px; }
+.top5-stats { display: flex; gap: 14px; }
+.top5-stat { text-align: center; }
+.top5-stat-val { font-size: 16px; font-weight: 800; }
+.top5-stat-lbl { font-size: 8px; color: var(--text-dim); text-transform: uppercase; margin-top: 2px; }
+
+.sec-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 16px; }
+.sec { background: rgba(0,188,212,.06); border: 1px solid rgba(0,188,212,.2); border-radius: 6px; padding: 10px; text-align: center; }
+.sec-name { font-size: 9px; color: var(--text-dim); margin-bottom: 4px; }
+.sec-num { font-size: 20px; font-weight: 900; color: var(--color-accent); }
+.sec-sub { font-size: 8px; color: var(--text-dim); margin-top: 2px; }
+
+table { width: 100%; border-collapse: collapse; }
+th { font-size: 9px; color: var(--text-dim); text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); font-weight: 700; text-transform: uppercase; }
+td { font-size: 11px; padding: 8px 10px; border-bottom: 1px solid rgba(22,42,80,.5); }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(0,188,212,.03); }
+.name { font-weight: 700; }
+
+.badge { padding: 3px 10px; border-radius: 12px; font-size: 9px; font-weight: 700; display: inline-block; }
+.b-arr { background: rgba(0,188,212,.15); color: var(--color-accent); }
+.b-dep { background: rgba(0,230,118,.1); color: var(--color-success); }
+.b-ok { background: rgba(0,230,118,.1); color: var(--color-success); }
+.b-warn { background: rgba(255,171,64,.1); color: var(--color-warning); }
+.b-late { background: rgba(255,82,82,.1); color: var(--color-danger); }
+
+.perf-score { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 12px; font-size: 9px; font-weight: 800; }
+.perf-exc { background: rgba(197,106,255,.15); color: var(--color-purple); }
+.perf-good { background: rgba(0,230,118,.12); color: var(--color-success); }
+.perf-low { background: rgba(255,82,82,.12); color: var(--color-danger); }
+
+.comp-row { margin-bottom: 10px; }
+.comp-hdr { display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 4px; }
+.comp-name { color: var(--text-secondary); }
+.comp-bar { height: 6px; background: rgba(22,42,80,.8); border-radius: 3px; overflow: hidden; }
+.comp-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+
+.flt-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(22,42,80,.5); }
+.flt-row:last-child { border-bottom: none; }
+.callsign { font-size: 12px; font-weight: 800; color: var(--color-accent); letter-spacing: 0.5px; }
+.callsign.dep { color: var(--color-success); }
+.flt-info { font-size: 9px; color: var(--text-dim); margin-top: 2px; }
+.flt-time { font-size: 11px; font-weight: 700; }
+
+.ctrl-profile { background: rgba(0,188,212,.04); border: 1px solid rgba(0,188,212,.2); border-radius: var(--border-radius); padding: 12px; margin-bottom: 10px; }
+.ctrl-profile-name { font-size: 12px; font-weight: 800; margin-bottom: 8px; }
+.ctrl-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.ctrl-stat { text-align: center; padding: 6px 4px; background: rgba(0,0,0,.2); border-radius: 5px; }
+.ctrl-stat-val { font-size: 14px; font-weight: 800; }
+.ctrl-stat-lbl { font-size: 8px; color: var(--text-dim); margin-top: 2px; text-transform: uppercase; }
+
+.shift-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 16px; }
+.shift-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--border-radius); padding: 16px; text-align: center; }
+.shift-card-title { font-size: 11px; font-weight: 800; margin-bottom: 8px; }
+.shift-card-value { font-size: 24px; font-weight: 900; }
+.shift-card-sub { font-size: 9px; color: var(--text-dim); margin-top: 4px; }
+
+.chart-wrap { position: relative; height: 200px; margin-bottom: 16px; }
+
+.no-data { text-align: center; padding: 20px; color: var(--text-dim); font-size: 11px; }
+
+/* Reports Tab Styles */
+.report-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.report-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.report-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--color-accent);
+}
+
+.report-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.report-btn {
+  background: linear-gradient(135deg, var(--color-accent), #0077aa);
+  border: none;
+  color: #fff;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: 'Cairo', sans-serif;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.report-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+.report-btn.secondary { background: linear-gradient(135deg, var(--color-purple), #9c27b0); }
+
+.report-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.report-stat {
+  background: rgba(0,188,212,.06);
+  border: 1px solid rgba(0,188,212,.2);
+  border-radius: 6px;
+  padding: 12px;
+  text-align: center;
+}
+
+.report-stat-value { font-size: 24px; font-weight: 900; color: var(--color-accent); }
+.report-stat-label { font-size: 10px; color: var(--text-dim); margin-top: 4px; text-transform: uppercase; }
+
+.report-table-wrapper {
+  max-height: 400px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.report-note {
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-top: 12px;
+  padding: 10px;
+  background: rgba(0,188,212,.04);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-primary); }
+::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--color-accent); }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">ATC GLOBAL</div>
+    <div class="logo-sub">CAIRO APPROACH</div>
+
+    <div class="sidebar-filters">
+      <div class="sidebar-filter-title">Filters</div>
+      <div class="sf-group">
+        <label class="sf-label">Date</label>
+        <input type="date" class="sf-input" id="fDate">
+      </div>
+      <div class="sf-row">
+        <div class="sf-group">
+          <label class="sf-label">From</label>
+          <input type="time" class="sf-input" id="fTimeFrom" value="00:00">
+        </div>
+        <div class="sf-group">
+          <label class="sf-label">To</label>
+          <input type="time" class="sf-input" id="fTimeTo" value="23:59">
+        </div>
+      </div>
+      <div class="sf-group">
+        <label class="sf-label">Shift</label>
+        <select class="sf-select" id="fShift">
+          <option value="">All Shifts</option>
+          <option value="A">Shift A</option>
+          <option value="B">Shift B</option>
+          <option value="C">Shift C</option>
+          <option value="D">Shift D</option>
+          <option value="E">Shift E</option>
+        </select>
+      </div>
+      <div class="sf-group">
+        <label class="sf-label">Controller</label>
+        <select class="sf-select" id="fController">
+          <option value="">All Controllers</option>
+        </select>
+      </div>
+      <button class="apply-btn" onclick="applyFilter()">Apply Filter</button>
+    </div>
+
+    <nav>
+      <ul>
+        <li class="active" data-tab="dashboard"><span class="nav-icon">📊</span> Dashboard</li>
+        <li data-tab="controllers"><span class="nav-icon">👤</span> Controllers</li>
+        <li data-tab="flights"><span class="nav-icon">✈️</span> Flights</li>
+        <li data-tab="holding"><span class="nav-icon">🔄</span> Holding</li>
+        <li data-tab="shifts"><span class="nav-icon">📈</span> Shift Performance</li>
+        <li data-tab="reports"><span class="nav-icon">📄</span> Reports</li>
+        <li data-tab="settings"><span class="nav-icon">⚙️</span> Settings</li>
+      </ul>
+    </nav>
+
+    <div class="sidebar-data-badge">
+      <div style="font-size:9px;color:var(--text-dim);margin-bottom:2px">DATA RANGE</div>
+      <span class="range-val" id="dataRangeLabel">No data</span>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+    <header class="top-bar">
+      <h1 id="pageTitle">Dashboard</h1>
+      <div class="user-profile">
+        <div class="user-avatar">ATC</div>
+        CAIRO APP | Controller
+      </div>
+    </header>
+
+    <div class="page-body">
+      <!-- UPLOAD -->
+      <div class="upload-section" id="uploadZone">
+        <div id="uploadPrompt">
+          <div style="font-size:28px;margin-bottom:6px">📂</div>
+          <div style="font-size:14px;font-weight:700;margin-bottom:4px">Upload Recorded Data File</div>
+          <div style="font-size:10px;color:var(--text-secondary);margin-bottom:10px">CSV or Excel — Drag & Drop or Click to Select</div>
+          <button class="upload-btn" onclick="document.getElementById('fileInput').click()">📁 Choose File</button>
+          <input type="file" id="fileInput" accept=".csv,.xlsx,.xls">
+          <div class="csv-hint">
+            <strong style="color:var(--color-accent)">Required CSV Columns:</strong>
+            <div class="csv-cols">
+              <span class="csv-col-tag">datetime</span>
+              <span class="csv-col-tag">controller_name</span>
+              <span class="csv-col-tag">work_hours</span>
+              <span class="csv-col-tag">total_flights</span>
+              <span class="csv-col-tag">shift</span>
+              <span class="csv-col-tag">flight_callsign</span>
+              <span class="csv-col-tag">flight_type</span>
+              <span class="csv-col-tag">origin_dest</span>
+              <span class="csv-col-tag">time_at_80nm</span>
+              <span class="csv-col-tag">performance_mm_ss</span>
+              <span class="csv-col-tag">hold_entry_time</span>
+              <span class="csv-col-tag">hold_exit_time</span>
+              <span class="csv-col-tag">delay_min</span>
+            </div>
+          </div>
+        </div>
+        <div class="upload-success" id="uploadSuccess">
+          <span style="font-size:18px">✅</span>
+          <div>
+            <div id="uploadMsg">Upload Complete</div>
+            <div id="encodingMsg" style="font-size:9px;color:var(--text-secondary);margin-top:2px"></div>
+          </div>
+          <button class="reset-btn" onclick="resetData()">Change File</button>
+        </div>
+      </div>
+
+      <!-- DASHBOARD TAB -->
+      <div class="tab-content active" id="tab-dashboard">
+        <div class="top5-container">
+          <div class="content-card-title">🏆 Top 5 Controllers</div>
+          <div id="topControllersList"><div class="no-data">Upload a file to see top performers</div></div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="card">
+            <h3>Arrivals</h3>
+            <div class="value" id="kArr">—</div>
+            <div class="trend" id="kArrSub"></div>
+          </div>
+          <div class="card" style="border-top-color:var(--color-success)">
+            <h3>Departures</h3>
+            <div class="value" id="kDep">—</div>
+            <div class="trend" id="kDepSub"></div>
+          </div>
+          <div class="card" style="border-top-color:var(--color-purple)">
+            <h3>Avg Arrival</h3>
+            <div class="value" id="kAvgArr">—</div>
+          </div>
+          <div class="card" style="border-top-color:var(--color-warning)">
+            <h3>Avg Departure</h3>
+            <div class="value" id="kAvgDep">—</div>
+          </div>
+          <div class="card" style="border-top-color:var(--color-danger)">
+            <h3>Low Performance</h3>
+            <div class="value" id="kLow">—</div>
+          </div>
+          <div class="card">
+            <h3>Entered Hold</h3>
+            <div class="value" id="kHold">—</div>
+          </div>
+        </div>
+
+        <div class="sec-grid" id="sectorsGrid">
+          <div class="sec"><div class="sec-name">Total</div><div class="sec-num" id="sTotal">0</div><div class="sec-sub">flights</div></div>
+          <div class="sec"><div class="sec-name">Arrivals</div><div class="sec-num" id="sArr">0</div><div class="sec-sub">flights</div></div>
+          <div class="sec"><div class="sec-name">Departures</div><div class="sec-num" id="sDep">0</div><div class="sec-sub">flights</div></div>
+          <div class="sec"><div class="sec-name">Excellent</div><div class="sec-num" id="sExc" style="color:var(--color-purple)">0</div><div class="sec-sub">flights</div></div>
+          <div class="sec"><div class="sec-name">Good</div><div class="sec-num" id="sGood" style="color:var(--color-success)">0</div><div class="sec-sub">flights</div></div>
+          <div class="sec"><div class="sec-name">Low</div><div class="sec-num" id="sLow" style="color:var(--color-danger)">0</div><div class="sec-sub">flights</div></div>
+        </div>
+      </div>
+
+      <!-- CONTROLLERS TAB -->
+      <div class="tab-content" id="tab-controllers">
+        <div class="content-card">
+          <div class="content-card-title">👤 Air Traffic Controllers</div>
+          <div id="controllersTable"><div class="no-data">Upload a file to see data</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="content-card">
+            <div class="content-card-title">🏆 Performance Rating</div>
+            <div id="perfBars"><div class="no-data">No data</div></div>
+          </div>
+          <div class="content-card">
+            <div class="content-card-title">👤 Controller Profiles</div>
+            <div id="ctrlProfiles"><div class="no-data">No data</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FLIGHTS TAB -->
+      <div class="tab-content" id="tab-flights">
+        <div class="grid-2">
+          <div class="content-card">
+            <div class="content-card-title">🛬 Arriving Flights</div>
+            <div id="flightsArrList"><div class="no-data">No arrivals</div></div>
+          </div>
+          <div class="content-card">
+            <div class="content-card-title" style="color:var(--color-success)">🛫 Departing Flights</div>
+            <div id="flightsDepList"><div class="no-data">No departures</div></div>
+          </div>
+        </div>
+        <div class="content-card">
+          <div class="content-card-title">⚠️ Longest Performance Times</div>
+          <div id="worstPerf"><div class="no-data">No data</div></div>
+        </div>
+      </div>
+
+      <!-- HOLDING TAB -->
+      <div class="tab-content" id="tab-holding">
+        <div class="dashboard-grid">
+          <div class="card"><h3>Total Holding</h3><div class="value" id="hTotal">—</div><div class="trend">flights entered hold</div></div>
+          <div class="card" style="border-top-color:var(--color-warning)"><h3>Avg Duration</h3><div class="value" id="hAvg">—</div><div class="trend">minutes average</div></div>
+          <div class="card" style="border-top-color:var(--color-danger)"><h3>Longest Hold</h3><div class="value" id="hMax">—</div><div class="trend">minutes</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="content-card">
+            <div class="content-card-title">🔄 Holding Records</div>
+            <div id="holdList"><div class="no-data">No holding data</div></div>
+          </div>
+          <div class="content-card">
+            <div class="content-card-title">📊 Holding Distribution</div>
+            <div class="chart-wrap"><canvas id="holdChart"></canvas></div>
+            <div id="holdCtrlSummary"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SHIFT PERFORMANCE TAB -->
+      <div class="tab-content" id="tab-shifts">
+        <div class="shift-grid">
+          <div class="shift-card"><div class="shift-card-title" style="color:var(--color-accent)">Shift A</div><div class="shift-card-value" id="shA">—</div><div class="shift-card-sub">avg minutes</div></div>
+          <div class="shift-card"><div class="shift-card-title" style="color:var(--color-success)">Shift B</div><div class="shift-card-value" id="shB">—</div><div class="shift-card-sub">avg minutes</div></div>
+          <div class="shift-card"><div class="shift-card-title" style="color:var(--color-warning)">Shift C</div><div class="shift-card-value" id="shC">—</div><div class="shift-card-sub">avg minutes</div></div>
+          <div class="shift-card"><div class="shift-card-title" style="color:var(--color-danger)">Shift D</div><div class="shift-card-value" id="shD">—</div><div class="shift-card-sub">avg minutes</div></div>
+          <div class="shift-card"><div class="shift-card-title" style="color:var(--color-purple)">Shift E</div><div class="shift-card-value" id="shE">—</div><div class="shift-card-sub">avg minutes</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="content-card">
+            <div class="content-card-title">📊 Shifts Comparison</div>
+            <div class="chart-wrap"><canvas id="shiftChart"></canvas></div>
+          </div>
+          <div class="content-card">
+            <div class="content-card-title">📈 Performance Over Time</div>
+            <div class="chart-wrap"><canvas id="shiftTimeChart"></canvas></div>
+          </div>
+        </div>
+        <div class="content-card">
+          <div class="content-card-title">📋 Shift Details</div>
+          <div id="shiftDetails"><div class="no-data">No data</div></div>
+        </div>
+      </div>
+
+      <!-- REPORTS TAB -->
+      <div class="tab-content" id="tab-reports">
+        <div class="report-section">
+          <div class="report-header">
+            <div class="report-title">📊 Performance Summary Report</div>
+            <div class="report-actions">
+              <button class="report-btn" onclick="printReport()">🖨️ Print</button>
+              <button class="report-btn secondary" onclick="exportCSV()">📥 Export CSV</button>
+            </div>
+          </div>
+          <div class="report-summary" id="reportSummary">
+            <div class="report-stat"><div class="report-stat-value" id="rTotal">0</div><div class="report-stat-label">Total Flights</div></div>
+            <div class="report-stat"><div class="report-stat-value" id="rArr">0</div><div class="report-stat-label">Arrivals</div></div>
+            <div class="report-stat"><div class="report-stat-value" id="rDep">0</div><div class="report-stat-label">Departures</div></div>
+            <div class="report-stat"><div class="report-stat-value" id="rHold">0</div><div class="report-stat-label">Holding</div></div>
+          </div>
+          <div class="content-card-title">👤 Controllers Performance</div>
+          <div class="report-table-wrapper">
+            <table id="reportCtrlTable">
+              <thead><tr><th>Controller</th><th>Shift</th><th>Arrivals</th><th>Avg Arrival</th><th>Departures</th><th>Avg Departure</th><th>Holdings</th></tr></thead>
+              <tbody id="reportCtrlBody"><tr><td colspan="7" class="no-data">Upload data to generate report</td></tr></tbody>
+            </table>
+          </div>
+          <div class="report-note">📋 Report generated from current filtered data. Apply filters to see specific period or shift performance.</div>
+        </div>
+      </div>
+
+      <!-- SETTINGS TAB -->
+      <div class="tab-content" id="tab-settings">
+        <div class="content-card">
+          <div class="content-card-title">⚙️ Performance Thresholds</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px;">
+            <div class="sf-group">
+              <label class="sf-label" style="color:var(--color-purple)">🌟 Excellent Arrival</label>
+              <input type="text" class="sf-input" id="thrExcArr" value="18:00">
+            </div>
+            <div class="sf-group">
+              <label class="sf-label" style="color:var(--color-success)">✅ Good Arrival</label>
+              <input type="text" class="sf-input" id="thrGoodArr" value="22:00">
+            </div>
+            <div class="sf-group">
+              <label class="sf-label" style="color:var(--color-purple)">🌟 Excellent Departure</label>
+              <input type="text" class="sf-input" id="thrExcDep" value="15:00">
+            </div>
+            <div class="sf-group">
+              <label class="sf-label" style="color:var(--color-success)">✅ Good Departure</label>
+              <input type="text" class="sf-input" id="thrGoodDep" value="19:00">
+            </div>
+          </div>
+          <div style="font-size:10px;color:var(--text-dim);margin-bottom:12px">⚠️ Anything exceeding "good" threshold is considered low performance</div>
+          <button class="apply-btn" onclick="renderAll()">Update Thresholds</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+// STATE
+let rawData = [], filteredData = [];
+let holdChart = null, shiftChart = null, shiftTimeChart = null;
+
+Chart.defaults.color = '#6a85b0';
+Chart.defaults.font.family = 'Cairo';
+
+// TAB NAVIGATION
+document.querySelectorAll('.sidebar nav li').forEach(li => {
+  li.addEventListener('click', () => {
+    const tab = li.dataset.tab;
+    document.querySelectorAll('.sidebar nav li').forEach(l => l.classList.remove('active'));
+    li.classList.add('active');
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    document.getElementById('pageTitle').textContent = tab.charAt(0).toUpperCase() + tab.slice(1);
+  });
+});
+
+// UPLOAD
+const fileInput = document.getElementById('fileInput');
+const uploadZone = document.getElementById('uploadZone');
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', e => { e.preventDefault(); uploadZone.classList.remove('drag-over'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); });
+
+function handleFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (ext === 'csv') {
+    const rdr = new FileReader();
+    rdr.onload = e => {
+      const bytes = new Uint8Array(e.target.result);
+      const hasBOM = bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF;
+      function tryDec(enc) { try { return new TextDecoder(enc, { fatal: true }).decode(bytes); } catch (e) { return null; } }
+      let text = null, enc = '';
+      if (hasBOM) { text = tryDec('utf-8'); enc = 'UTF-8 (BOM)'; }
+      if (!text) { const u = tryDec('utf-8'); if (u && !u.includes('\uFFFD')) { text = u; enc = 'UTF-8'; } }
+      if (!text) { const w = tryDec('windows-1256'); if (w) { text = w; enc = 'Windows-1256'; } }
+      if (!text) { text = new TextDecoder('latin1').decode(bytes); enc = 'Latin-1'; }
+      Papa.parse(text, { header: true, skipEmptyLines: true, complete: r => loadData(r.data, enc) });
+    };
+    rdr.readAsArrayBuffer(file);
+  } else if (ext === 'xlsx' || ext === 'xls') {
+    const rdr = new FileReader();
+    rdr.onload = e => {
+      const wb = XLSX.read(e.target.result, { type: 'array', codepage: 1256 });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      loadData(XLSX.utils.sheet_to_json(ws, { defval: '' }), 'Excel');
+    };
+    rdr.readAsArrayBuffer(file);
+  } else { alert('Please upload CSV or Excel files only'); }
+}
+
+function parseMMSS(val) {
+  if (!val) return null;
+  const s = String(val).trim();
+  const parts = s.split(':');
+  if (parts.length === 2) { const m = parseInt(parts[0]) || 0, sec = parseInt(parts[1]) || 0; return m * 60 + sec; }
+  const n = parseFloat(s); return isNaN(n) ? null : n * 60;
+}
+
+function fmtSec(sec) {
+  if (sec == null || isNaN(sec)) return '—';
+  const m = Math.floor(sec / 60), s = Math.round(sec % 60);
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function calcHoldMin(entry, exit) {
+  if (!entry || !exit) return null;
+  function toMins(t) { const p = String(t).trim().split(':'); return parseInt(p[0] || 0) * 60 + parseInt(p[1] || 0); }
+  let diff = toMins(exit) - toMins(entry);
+  if (diff < 0) diff += 24 * 60;
+  return Math.round(diff);
+}
+
+function loadData(data, encoding) {
+  rawData = data.map(r => {
+    const dt = r.datetime || '';
+    const perfSec = parseMMSS(r.performance_mm_ss || '');
+    const ftype = (r.flight_type || '').toString().trim().toLowerCase();
+    return {
+      datetime: dt, date: dt ? dt.split(' ')[0] : '',
+      hour: dt ? parseInt((dt.split(' ')[1] || '00').split(':')[0]) : 0,
+      controller: r.controller_name || '',
+      workHours: parseFloat(r.work_hours || 0),
+      totalFlights: parseInt(r.total_flights || 0),
+      shift: r.shift || '',
+      callsign: r.flight_callsign || '',
+      flightType: ftype,
+      isArr: ftype === 'arrival' || ftype === 'arr',
+      isDep: ftype === 'departure' || ftype === 'dep',
+      originDest: r.origin_dest || '',
+      timeAt80: r.time_at_80nm || '',
+      perfSec,
+      holdEntry: r.hold_entry_time || '',
+      holdExit: r.hold_exit_time || '',
+      holdMin: calcHoldMin(r.hold_entry_time || '', r.hold_exit_time || ''),
+    };
+  });
+
+  const ctrls = [...new Set(rawData.map(r => r.controller).filter(Boolean))].sort();
+  const sel = document.getElementById('fController');
+  sel.innerHTML = '<option value="">All Controllers</option>' + ctrls.map(c => `<option value="${c}">${c}</option>`).join('');
+
+  const dates = rawData.map(r => r.date).filter(Boolean).sort();
+  if (dates.length) {
+    document.getElementById('dataRangeLabel').textContent = `${dates[0]} ← ${dates[dates.length - 1]}`;
+    document.getElementById('fDate').value = dates[0];
+    document.getElementById('fDate').min = dates[0];
+    document.getElementById('fDate').max = dates[dates.length - 1];
+  }
+
+  document.getElementById('uploadPrompt').style.display = 'none';
+  document.getElementById('uploadSuccess').classList.add('show');
+  document.getElementById('uploadMsg').textContent = `✅ Loaded ${rawData.length} records — ${encoding}`;
+  document.getElementById('encodingMsg').textContent = encoding.includes('BOM') || encoding === 'UTF-8' ? '🟢 Perfect encoding' : '🔵 ' + encoding;
+  uploadZone.classList.add('has-data');
+  filteredData = [...rawData];
+  renderAll();
+}
+
+function resetData() {
+  rawData = []; filteredData = [];
+  document.getElementById('uploadPrompt').style.display = 'block';
+  document.getElementById('uploadSuccess').classList.remove('show');
+  uploadZone.classList.remove('has-data');
+  document.getElementById('dataRangeLabel').textContent = 'No data';
+  document.getElementById('fDate').value = '';
+  document.getElementById('fTimeFrom').value = '00:00';
+  document.getElementById('fTimeTo').value = '23:59';
+  document.getElementById('fShift').value = '';
+  document.getElementById('fController').innerHTML = '<option value="">All Controllers</option>';
+  fileInput.value = '';
+}
+
+function applyFilter() {
+  const date = document.getElementById('fDate').value;
+  const tFrom = parseInt(document.getElementById('fTimeFrom').value.split(':')[0]);
+  const tTo = parseInt(document.getElementById('fTimeTo').value.split(':')[0]);
+  const shift = document.getElementById('fShift').value;
+  const ctrl = document.getElementById('fController').value;
+
+  filteredData = rawData.filter(r => {
+    if (date && r.date !== date) return false;
+    if (r.hour < tFrom || r.hour > tTo) return false;
+    if (shift && r.shift !== shift) return false;
+    if (ctrl && r.controller !== ctrl) return false;
+    return true;
+  });
+  renderAll();
+}
+
+function getThr() {
+  return {
+    excArr: parseMMSS(document.getElementById('thrExcArr')?.value) || 1080,
+    goodArr: parseMMSS(document.getElementById('thrGoodArr')?.value) || 1320,
+    excDep: parseMMSS(document.getElementById('thrExcDep')?.value) || 900,
+    goodDep: parseMMSS(document.getElementById('thrGoodDep')?.value) || 1140,
+  };
+}
+
+function perfLabel(sec, isArr) {
+  if (sec == null) return null;
+  const t = getThr();
+  const exc = isArr ? t.excArr : t.excDep;
+  const good = isArr ? t.goodArr : t.goodDep;
+  if (sec < exc) return 'exc';
+  if (sec < good) return 'good';
+  return 'low';
+}
+
+function perfBadge(sec, isArr) {
+  const lbl = perfLabel(sec, isArr);
+  if (!lbl) return '—';
+  const map = { exc: ['perf-exc', '🌟 Excellent'], good: ['perf-good', '✅ Good'], low: ['perf-low', '⚠️ Low'] };
+  return `<span class="perf-score ${map[lbl][0]}">${map[lbl][1]} ${fmtSec(sec)}</span>`;
+}
+
+function avg(arr) { return arr.length ? arr.reduce((s, v) => s + v, 0) / arr.length : 0; }
+
+function renderAll() {
+  const d = filteredData;
+  if (!d.length) {
+    ['kArr', 'kDep', 'kAvgArr', 'kAvgDep', 'kLow', 'kHold'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = '—'; });
+    return;
+  }
+  const t = getThr();
+
+  const ctrlMap = {};
+  d.forEach(r => {
+    if (!r.controller) return;
+    if (!ctrlMap[r.controller]) ctrlMap[r.controller] = { hours: 0, totalFlights: 0, shift: '', arrPerf: [], depPerf: [], arrCount: 0, depCount: 0, holds: 0 };
+    const c = ctrlMap[r.controller];
+    c.hours = Math.max(c.hours, r.workHours);
+    if (r.totalFlights) c.totalFlights = r.totalFlights;
+    if (r.shift) c.shift = r.shift;
+    if (r.isArr && r.perfSec != null) { c.arrPerf.push(r.perfSec); c.arrCount++; }
+    if (r.isDep && r.perfSec != null) { c.depPerf.push(r.perfSec); c.depCount++; }
+    if (r.holdEntry) c.holds++;
+  });
+
+  const ctrlList = Object.entries(ctrlMap).map(([name, v]) => ({
+    name, hours: v.hours, totalFlights: v.totalFlights, shift: v.shift, holds: v.holds,
+    avgArr: v.arrPerf.length ? avg(v.arrPerf) : null,
+    avgDep: v.depPerf.length ? avg(v.depPerf) : null,
+    arrCount: v.arrCount, depCount: v.depCount,
+  })).sort((a, b) => (a.avgArr || 999) - (b.avgArr || 999));
+
+  const flights = d.filter(r => r.callsign && (r.isArr || r.isDep));
+  const arrivals = flights.filter(r => r.isArr);
+  const departures = flights.filter(r => r.isDep);
+  const uniqArr = [...new Map(arrivals.map(r => [r.callsign, r])).values()];
+  const uniqDep = [...new Map(departures.map(r => [r.callsign, r])).values()];
+  const holdFlights = [...new Map(d.filter(r => r.callsign && r.isArr && r.holdEntry).map(r => [r.callsign, r])).values()];
+
+  const arrPerf = uniqArr.map(r => r.perfSec).filter(v => v != null);
+  const depPerf = uniqDep.map(r => r.perfSec).filter(v => v != null);
+  const avgArr = arrPerf.length ? avg(arrPerf) : null;
+  const avgDep = depPerf.length ? avg(depPerf) : null;
+  const allFlights = [...uniqArr, ...uniqDep];
+  const lowCount = allFlights.filter(r => perfLabel(r.perfSec, r.isArr) === 'low').length;
+  const excCount = allFlights.filter(r => perfLabel(r.perfSec, r.isArr) === 'exc').length;
+  const goodCount = allFlights.filter(r => perfLabel(r.perfSec, r.isArr) === 'good').length;
+
+  document.getElementById('kArr').textContent = uniqArr.length;
+  document.getElementById('kArrSub').textContent = arrPerf.length ? `${arrPerf.length} rated` : '';
+  document.getElementById('kDep').textContent = uniqDep.length;
+  document.getElementById('kDepSub').textContent = depPerf.length ? `${depPerf.length} rated` : '';
+  document.getElementById('kAvgArr').textContent = avgArr != null ? fmtSec(avgArr) : '—';
+  document.getElementById('kAvgDep').textContent = avgDep != null ? fmtSec(avgDep) : '—';
+  document.getElementById('kLow').textContent = lowCount;
+  document.getElementById('kHold').textContent = holdFlights.length;
+
+  document.getElementById('sTotal').textContent = allFlights.length;
+  document.getElementById('sArr').textContent = uniqArr.length;
+  document.getElementById('sDep').textContent = uniqDep.length;
+  document.getElementById('sExc').textContent = excCount;
+  document.getElementById('sGood').textContent = goodCount;
+  document.getElementById('sLow').textContent = lowCount;
+
+  renderTop5(ctrlList, t);
+  renderControllers(ctrlList, t);
+  renderFlightsTab(uniqArr, uniqDep);
+  renderHolding(d);
+  renderShiftPerformance(d);
+  renderReport(ctrlList, uniqArr, uniqDep, holdFlights);
+}
+
+function renderTop5(ctrlList, t) {
+  const top5 = ctrlList.slice(0, 5);
+  document.getElementById('topControllersList').innerHTML = top5.length ? `<div class="top5-grid">${top5.map((c, i) => {
+    const overallPerf = (c.avgArr != null && c.avgDep != null) ? avg([c.avgArr, c.avgDep]) : (c.avgArr != null ? c.avgArr : c.avgDep);
+    const rank = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}`;
+    const perfColor = overallPerf != null ? (overallPerf < t.goodArr ? 'var(--color-success)' : 'var(--color-danger)') : 'var(--text-dim)';
+    const borderColor = i === 0 ? 'var(--color-purple)' : i === 1 ? 'var(--color-accent)' : i === 2 ? 'var(--color-success)' : 'var(--color-warning)';
+    return `<div class="top5-card" style="border-top-color:${borderColor}">
+      <div class="top5-rank">${rank}</div>
+      <div class="top5-info">
+        <div class="top5-name">${c.name}</div>
+        <div class="top5-shift">Shift ${c.shift || 'N/A'}</div>
+      </div>
+      <div class="top5-stats">
+        <div class="top5-stat"><div class="top5-stat-val" style="color:var(--color-accent)">${c.arrCount}</div><div class="top5-stat-lbl">Arrivals</div></div>
+        <div class="top5-stat"><div class="top5-stat-val" style="color:var(--color-success)">${c.depCount}</div><div class="top5-stat-lbl">Departures</div></div>
+        <div class="top5-stat"><div class="top5-stat-val" style="color:${perfColor}">${overallPerf != null ? fmtSec(overallPerf) : '—'}</div><div class="top5-stat-lbl">Avg Perf</div></div>
+      </div>
+    </div>`;}).join('')}</div>` : '<div class="no-data">Upload a file to see top performers</div>';
+}
+
+function renderControllers(ctrlList, t) {
+  document.getElementById('controllersTable').innerHTML = ctrlList.length ? `<table>
+    <thead><tr><th>Controller</th><th>Shift</th><th>Arrivals</th><th>Avg Arrival</th><th>Departures</th><th>Avg Departure</th><th>Hours</th></tr></thead>
+    <tbody>${ctrlList.map(c => `<tr>
+      <td class="name">${c.name}</td>
+      <td><span class="badge b-arr">Shift ${c.shift || 'N/A'}</span></td>
+      <td style="font-weight:800;color:var(--color-accent)">${c.arrCount}</td>
+      <td>${c.avgArr != null ? perfBadge(c.avgArr, true) : '—'}</td>
+      <td style="font-weight:800;color:var(--color-success)">${c.depCount}</td>
+      <td>${c.avgDep != null ? perfBadge(c.avgDep, false) : '—'}</td>
+      <td>${c.hours.toFixed(1)}</td>
+    </tr>`).join('')}</tbody></table>` : '<div class="no-data">No data</div>';
+
+  const maxPerf = Math.max(...ctrlList.map(c => c.avgArr || c.avgDep || 0), t.goodArr) || 1;
+  document.getElementById('perfBars').innerHTML = ctrlList.map(c => {
+    const val = c.avgArr != null ? c.avgArr : c.avgDep;
+    if (val == null) return '';
+    const lbl = perfLabel(val, c.avgArr != null);
+    const color = lbl === 'exc' ? 'linear-gradient(90deg,#7b2ff7,#c56aff)' : lbl === 'good' ? 'linear-gradient(90deg,#00c853,#00e676)' : 'linear-gradient(90deg,#b71c1c,#ff5252)';
+    return `<div class="comp-row"><div class="comp-hdr"><span class="comp-name">${c.name}</span><span style="font-weight:800;color:${lbl === 'exc' ? 'var(--color-purple)' : lbl === 'good' ? 'var(--color-success)' : 'var(--color-danger)'}">${fmtSec(val)}</span></div><div class="comp-bar"><div class="comp-fill" style="width:${Math.min((val / maxPerf) * 100, 100)}%;background:${color}"></div></div></div>`;
+  }).join('');
+
+  document.getElementById('ctrlProfiles').innerHTML = ctrlList.map(c => {
+    const arrColor = c.avgArr != null ? (perfLabel(c.avgArr, true) === 'exc' ? 'var(--color-purple)' : perfLabel(c.avgArr, true) === 'good' ? 'var(--color-success)' : 'var(--color-danger)') : 'var(--text-dim)';
+    const depColor = c.avgDep != null ? (perfLabel(c.avgDep, false) === 'exc' ? 'var(--color-purple)' : perfLabel(c.avgDep, false) === 'good' ? 'var(--color-success)' : 'var(--color-danger)') : 'var(--text-dim)';
+    return `<div class="ctrl-profile"><div class="ctrl-profile-name">${c.name} <span class="badge b-arr">Shift ${c.shift || 'N/A'}</span></div><div class="ctrl-stats">
+      <div class="ctrl-stat"><div class="ctrl-stat-val" style="color:var(--color-accent)">${c.arrCount}</div><div class="ctrl-stat-lbl">Arrivals</div></div>
+      <div class="ctrl-stat"><div class="ctrl-stat-val" style="color:${arrColor}">${c.avgArr != null ? fmtSec(c.avgArr) : '—'}</div><div class="ctrl-stat-lbl">Avg Arr</div></div>
+      <div class="ctrl-stat"><div class="ctrl-stat-val" style="color:var(--color-success)">${c.depCount}</div><div class="ctrl-stat-lbl">Departures</div></div>
+      <div class="ctrl-stat"><div class="ctrl-stat-val" style="color:${depColor}">${c.avgDep != null ? fmtSec(c.avgDep) : '—'}</div><div class="ctrl-stat-lbl">Avg Dep</div></div>
+      <div class="ctrl-stat"><div class="ctrl-stat-val" style="color:var(--color-warning)">${c.hours.toFixed(1)}</div><div class="ctrl-stat-lbl">Hours</div></div>
+    </div></div>`;
+  }).join('');
+}
+
+function renderFlightsTab(uniqArr, uniqDep) {
+  document.getElementById('flightsArrList').innerHTML = uniqArr.length ? uniqArr.map(f => `<div class="flt-row"><div><div class="callsign">${f.callsign}</div><div class="flt-info">${f.originDest} · ${f.controller}</div></div><div>${f.timeAt80 || '—'}</div><div>${f.perfSec != null ? perfBadge(f.perfSec, true) : '—'}</div></div>`).join('') : '<div class="no-data">No arrivals</div>';
+  document.getElementById('flightsDepList').innerHTML = uniqDep.length ? uniqDep.map(f => `<div class="flt-row"><div><div class="callsign dep">${f.callsign}</div><div class="flt-info">${f.originDest} · ${f.controller}</div></div><div>${f.timeAt80 || '—'}</div><div>${f.perfSec != null ? perfBadge(f.perfSec, false) : '—'}</div></div>`).join('') : '<div class="no-data">No departures</div>';
+
+  const allF = [...uniqArr, ...uniqDep].filter(r => r.perfSec != null).sort((a, b) => b.perfSec - a.perfSec).slice(0, 10);
+  document.getElementById('worstPerf').innerHTML = allF.length ? `<table><thead><tr><th>Flight</th><th>Type</th><th>Controller</th><th>Perf Time</th></tr></thead><tbody>${allF.map(r => `<tr><td class="callsign" style="font-size:11px;color:${r.isArr ? 'var(--color-accent)' : 'var(--color-success)'}">${r.callsign}</td><td><span class="badge ${r.isArr ? 'b-arr' : 'b-dep'}">${r.isArr ? 'Arrival' : 'Departure'}</span></td><td>${r.controller}</td><td>${perfBadge(r.perfSec, r.isArr)}</td></tr>`).join('')}</tbody></table>` : '<div class="no-data">No data</div>';
+}
+
+function renderHolding(d) {
+  const holdFlights = [...new Map(d.filter(r => r.callsign && r.isArr && r.holdEntry).map(r => [r.callsign, r])).values()];
+  const holdMins = holdFlights.map(r => r.holdMin).filter(v => v != null);
+  const avgHold = holdMins.length ? avg(holdMins) : null;
+  const maxHold = holdMins.length ? Math.max(...holdMins) : null;
+
+  document.getElementById('hTotal').textContent = holdFlights.length;
+  document.getElementById('hAvg').textContent = avgHold != null ? avgHold.toFixed(0) + ' min' : '—';
+  document.getElementById('hMax').textContent = maxHold != null ? maxHold + ' min' : '—';
+
+  function holdBadge(mins) {
+    if (mins == null) return '—';
+    const cls = mins <= 5 ? 'b-ok' : mins <= 15 ? 'b-warn' : 'b-late';
+    return `<span class="badge ${cls}">${mins} min</span>`;
+  }
+
+  holdFlights.sort((a, b) => (b.holdMin || 0) - (a.holdMin || 0));
+  document.getElementById('holdList').innerHTML = holdFlights.length ? `<table><thead><tr><th>Flight</th><th>Destination</th><th>Controller</th><th>Entry</th><th>Exit</th><th>Duration</th></tr></thead><tbody>${holdFlights.map(f => `<tr><td class="callsign" style="font-size:11px">${f.callsign}</td><td>${f.originDest}</td><td>${f.controller}</td><td style="color:var(--color-accent);font-weight:700">${f.holdEntry}</td><td style="color:var(--color-warning);font-weight:700">${f.holdExit}</td><td>${holdBadge(f.holdMin)}</td></tr>`).join('')}</tbody></table>` : '<div class="no-data">No holding data</div>';
+
+  const holdByCtrl = {};
+  holdFlights.forEach(f => {
+    if (!f.controller) return;
+    if (!holdByCtrl[f.controller]) holdByCtrl[f.controller] = { count: 0, totalMin: 0 };
+    holdByCtrl[f.controller].count++;
+    holdByCtrl[f.controller].totalMin += f.holdMin || 0;
+  });
+  document.getElementById('holdCtrlSummary').innerHTML = Object.entries(holdByCtrl).map(([name, v]) => `<div class="comp-row"><div class="comp-hdr"><span class="comp-name">${name}</span><span style="font-weight:800;color:var(--color-accent)">${v.count} flights · ${(v.totalMin / v.count).toFixed(0)} min</span></div><div class="comp-bar"><div class="comp-fill" style="width:${Math.min((v.totalMin / v.count) / 30 * 100, 100)}%;background:linear-gradient(90deg,#006064,#00e5ff)"></div></div></div>`).join('');
+
+  renderHoldChart(holdFlights);
+}
+
+function renderHoldChart(holdFlights) {
+  if (holdChart) holdChart.destroy();
+  if (!holdFlights.length) return;
+  const buckets = { '1-5 min': 0, '6-10 min': 0, '11-20 min': 0, '20+ min': 0 };
+  holdFlights.forEach(f => { const m = f.holdMin || 0; if (m <= 5) buckets['1-5 min']++; else if (m <= 10) buckets['6-10 min']++; else if (m <= 20) buckets['11-20 min']++; else buckets['20+ min']++; });
+  holdChart = new Chart(document.getElementById('holdChart'), {
+    type: 'doughnut',
+    data: { labels: Object.keys(buckets), datasets: [{ data: Object.values(buckets), backgroundColor: ['rgba(0,230,118,.7)', 'rgba(255,171,64,.7)', 'rgba(255,82,82,.7)', 'rgba(197,106,255,.7)'], borderColor: ['#00e676', '#ffab40', '#ff5252', '#c56aff'], borderWidth: 1 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: '#6a85b0', font: { size: 9 } } } } }
+  });
+}
+
+function renderShiftPerformance(d) {
+  const shifts = ['A', 'B', 'C', 'D', 'E'];
+  const shiftColors = ['#00bcd4', '#00e676', '#ffab40', '#ff5252', '#c56aff'];
+  const shiftMap = {};
+  shifts.forEach(s => { shiftMap[s] = { arrPerf: [], depPerf: [], arrCount: 0, depCount: 0, controllers: new Set() }; });
+
+  d.forEach(r => {
+    if (!r.shift || !shiftMap[r.shift]) return;
+    const s = shiftMap[r.shift];
+    if (r.controller) s.controllers.add(r.controller);
+    if (r.isArr && r.perfSec != null) { s.arrPerf.push(r.perfSec); s.arrCount++; }
+    if (r.isDep && r.perfSec != null) { s.depPerf.push(r.perfSec); s.depCount++; }
+  });
+
+  shifts.forEach((s, i) => {
+    const data = shiftMap[s];
+    const allPerf = [...data.arrPerf, ...data.depPerf];
+    const avgVal = allPerf.length ? avg(allPerf) / 60 : null;
+    document.getElementById('sh' + s).textContent = avgVal != null ? avgVal.toFixed(1) + 'm' : '—';
+    document.getElementById('sh' + s).style.color = shiftColors[i];
+  });
+
+  const shiftData = shifts.map(s => {
+    const data = shiftMap[s];
+    return { shift: s, avgArr: data.arrPerf.length ? avg(data.arrPerf) / 60 : null, avgDep: data.depPerf.length ? avg(data.depPerf) / 60 : null, totalFlights: data.arrCount + data.depCount, controllers: data.controllers.size };
+  });
+
+  if (shiftChart) shiftChart.destroy();
+  shiftChart = new Chart(document.getElementById('shiftChart'), {
+    type: 'bar',
+    data: { labels: shifts, datasets: [
+      { label: 'Arrival', data: shiftData.map(s => s.avgArr), backgroundColor: 'rgba(0,188,212,.7)', borderRadius: 5 },
+      { label: 'Departure', data: shiftData.map(s => s.avgDep), backgroundColor: 'rgba(0,230,118,.6)', borderRadius: 5 }
+    ]},
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#6a85b0' } } }, scales: { y: { ticks: { color: '#6a85b0', callback: v => v + 'min' }, grid: { color: 'rgba(22,42,80,.5)' } }, x: { ticks: { color: '#6a85b0' }, grid: { color: 'rgba(22,42,80,.5)' } } } }
+  });
+
+  if (shiftTimeChart) shiftTimeChart.destroy();
+  const hours = [...new Set(d.map(r => r.hour))].sort((a, b) => a - b);
+  const datasets = shifts.map((s, i) => ({
+    label: 'Shift ' + s,
+    data: hours.map(h => {
+      const rows = d.filter(r => r.hour === h && r.shift === s && r.perfSec != null);
+      return rows.length ? avg(rows.map(r => r.perfSec)) / 60 : null;
+    }),
+    borderColor: shiftColors[i], tension: .4, fill: false
+  }));
+  shiftTimeChart = new Chart(document.getElementById('shiftTimeChart'), {
+    type: 'line',
+    data: { labels: hours.map(h => h + ':00'), datasets },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#6a85b0' } } }, scales: { y: { ticks: { color: '#6a85b0', callback: v => v + 'min' }, grid: { color: 'rgba(22,42,80,.5)' } }, x: { ticks: { color: '#6a85b0' }, grid: { color: 'rgba(22,42,80,.5)' } } } }
+  });
+
+  document.getElementById('shiftDetails').innerHTML = `<table><thead><tr><th>Shift</th><th>Arrivals</th><th>Avg Arrival</th><th>Departures</th><th>Avg Departure</th><th>Controllers</th><th>Total</th></tr></thead><tbody>${shiftData.map((s, i) => `<tr><td><span class="badge b-arr">Shift ${s.shift}</span></td><td>${shiftMap[s.shift].arrCount}</td><td>${s.avgArr != null ? s.avgArr.toFixed(1) + ' min' : '—'}</td><td>${shiftMap[s.shift].depCount}</td><td>${s.avgDep != null ? s.avgDep.toFixed(1) + ' min' : '—'}</td><td>${s.controllers}</td><td><strong>${s.totalFlights}</strong></td></tr>`).join('')}</tbody></table>`;
+}
+
+function renderReport(ctrlList, uniqArr, uniqDep, holdFlights) {
+  document.getElementById('rTotal').textContent = uniqArr.length + uniqDep.length;
+  document.getElementById('rArr').textContent = uniqArr.length;
+  document.getElementById('rDep').textContent = uniqDep.length;
+  document.getElementById('rHold').textContent = holdFlights.length;
+
+  if (!ctrlList.length) {
+    document.getElementById('reportCtrlBody').innerHTML = '<tr><td colspan="7" class="no-data">Upload data to generate report</td></tr>';
+    return;
+  }
+
+  document.getElementById('reportCtrlBody').innerHTML = ctrlList.map(c => {
+    const holdCount = filteredData.filter(r => r.controller === c.name && r.holdEntry).length;
+    return `<tr>
+      <td class="name">${c.name}</td>
+      <td><span class="badge b-arr">Shift ${c.shift || 'N/A'}</span></td>
+      <td>${c.arrCount}</td>
+      <td>${c.avgArr != null ? fmtSec(c.avgArr) : '—'}</td>
+      <td>${c.depCount}</td>
+      <td>${c.avgDep != null ? fmtSec(c.avgDep) : '—'}</td>
+      <td>${holdCount}</td>
+    </tr>`;
+  }).join('');
+}
+
+function printReport() {
+  window.print();
+}
+
+function exportCSV() {
+  if (!filteredData.length) { alert('No data to export'); return; }
+  const headers = ['Controller', 'Shift', 'Arrivals', 'Avg Arrival', 'Departures', 'Avg Departure', 'Holdings'];
+  const rows = filteredData.reduce((acc, r) => {
+    if (!acc[r.controller]) acc[r.controller] = { arrCount: 0, depCount: 0, arrPerf: [], depPerf: [], holds: 0, shift: r.shift };
+    if (r.isArr) { acc[r.controller].arrCount++; if (r.perfSec != null) acc[r.controller].arrPerf.push(r.perfSec); }
+    if (r.isDep) { acc[r.controller].depCount++; if (r.perfSec != null) acc[r.controller].depPerf.push(r.perfSec); }
+    if (r.holdEntry) acc[r.controller].holds++;
+    return acc;
+  }, {});
+
+  const csvData = Object.entries(rows).map(([name, v]) => [
+    name, `Shift ${v.shift || 'N/A'}`, v.arrCount, v.arrPerf.length ? fmtSec(avg(v.arrPerf)) : '—', v.depCount, v.depPerf.length ? fmtSec(avg(v.depPerf)) : '—', v.holds
+  ]);
+
+  const csvContent = [headers, ...csvData].map(row => row.join(',')).join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `atc_report_${new Date().toISOString().slice(0,10)}.csv`;
+  link.click();
+}
+</script>
+</body>
+</html>
